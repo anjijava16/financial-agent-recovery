@@ -1,0 +1,29 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: commit-gateway }
+spec:
+  replicas: 2
+  selector: { matchLabels: { app: commit-gateway } }
+  template:
+    metadata: { labels: { app: commit-gateway } }
+    spec:
+      automountServiceAccountToken: false
+      securityContext: { runAsNonRoot: true, runAsUser: 10001, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: app
+          image: commit-gateway
+          ports: [{ containerPort: 8080 }]
+          envFrom: [{ configMapRef: { name: platform } }, { secretRef: { name: commit-gateway } }]
+          readinessProbe: { httpGet: { path: /actuator/health/readiness, port: 8080 } }
+          livenessProbe: { httpGet: { path: /actuator/health/liveness, port: 8080 }, initialDelaySeconds: 60 }
+          resources: { requests: { cpu: 250m, memory: 512Mi }, limits: { memory: 1Gi } }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+          volumeMounts: [{ name: tmp, mountPath: /tmp }, { name: actors, mountPath: /run/config, readOnly: true }]
+      volumes: [{ name: tmp, emptyDir: {} }, { name: actors, configMap: { name: actors } }]
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata: { name: commit-gateway }
+spec:
+  minAvailable: 1
+  selector: { matchLabels: { app: commit-gateway } }

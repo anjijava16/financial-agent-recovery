@@ -1,0 +1,31 @@
+spring:
+  application.name: intake-service
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/ledger}
+    username: intake
+    password: ${DB_PASSWORD}
+    hikari.maximum-pool-size: ${DB_POOL_SIZE:10}
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: io.confluent.kafka.serializers.KafkaAvroSerializer
+      acks: all
+      properties:
+        enable.idempotence: true
+        delivery.timeout.ms: 25000
+        request.timeout.ms: 10000
+    properties:
+      schema.registry.url: ${SCHEMA_REGISTRY_URL:http://localhost:8081}
+      # Contracts are released by the registrar job, never by an application at runtime.
+      auto.register.schemas: false
+      security.protocol: ${KAFKA_SECURITY_PROTOCOL:PLAINTEXT}
+server:
+  port: ${SERVER_PORT:8080}
+  shutdown: graceful
+management:
+  endpoints.web.exposure.include: health,prometheus,info
+  endpoint.health.probes.enabled: true
+app:
+  api-key: ${API_KEY}
+  intake-private-key: ${INTAKE_PRIVATE_KEY}

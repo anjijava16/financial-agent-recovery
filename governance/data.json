@@ -1,0 +1,36 @@
+{
+  "grants": {
+    "planner": {
+      "allow": {
+        "tool.call": ["get_policy"],
+        "model.use": ["intake"],
+        "event.publish": ["message.proposed"]
+      },
+      "limits": {"model_calls": 4, "tool_calls": 3, "seconds": 90}
+    },
+    "validation": {
+      "allow": {
+        "tool.call": ["get_policy"],
+        "model.use": ["validation-review"],
+        "event.publish": ["message.reviewed"]
+      },
+      "limits": {"model_calls": 5, "tool_calls": 4, "seconds": 90}
+    },
+    "risk": {
+      "allow": {
+        "tool.call": ["get_policy", "lookup_counterparty"],
+        "model.use": ["risk-review"],
+        "event.publish": ["message.reviewed"]
+      },
+      "limits": {"model_calls": 6, "tool_calls": 8, "seconds": 90}
+    },
+    "exception": {
+      "allow": {
+        "tool.call": ["get_exception_evidence", "describe_exception", "describe_resolution"],
+        "model.use": ["exception-analysis", "evidence-analysis", "impact-analysis"],
+        "event.publish": ["message.advisory"]
+      },
+      "limits": {"model_calls": 12, "tool_calls": 16, "seconds": 240}
+    }
+  }
+}

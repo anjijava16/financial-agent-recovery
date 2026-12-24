@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: If you use this software, please cite it.
+title: "financial-agent-recovery: integrity-preserving failure recovery for multi-agent financial messaging"
+type: software
+version: 0.1.0
+date-released: 2026-12-23
+license: Apache-2.0
+authors:
+  - family-names: Methuku
+    given-names: Anjaiah
+repository-code: https://github.com/anjijava16/financial-agent-recovery

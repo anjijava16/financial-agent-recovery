@@ -1,0 +1,79 @@
+{
+  "type": "record",
+  "name": "MessageAccepted",
+  "namespace": "com.finance.recovery.events",
+  "doc": "A journalled source message to process, or a repair request for one.",
+  "fields": [
+    {
+      "name": "eventId",
+      "type": "string"
+    },
+    {
+      "name": "taskId",
+      "type": "string"
+    },
+    {
+      "name": "attempt",
+      "type": "int"
+    },
+    {
+      "name": "stream",
+      "type": "string",
+      "doc": "Ordering domain."
+    },
+    {
+      "name": "sequence",
+      "type": "long"
+    },
+    {
+      "name": "messageKey",
+      "type": "string",
+      "doc": "Accepted source identity k."
+    },
+    {
+      "name": "debtorRef",
+      "type": "string"
+    },
+    {
+      "name": "creditorRef",
+      "type": "string"
+    },
+    {
+      "name": "amountMinor",
+      "type": "long",
+      "doc": "Fixed point, minor units."
+    },
+    {
+      "name": "currency",
+      "type": "string"
+    },
+    {
+      "name": "lifecycle",
+      "type": "string"
+    },
+    {
+      "name": "digest",
+      "type": "string",
+      "doc": "Source descriptor h = H(s, n, k, p)."
+    },
+    {
+      "name": "policyRevision",
+      "type": "int"
+    },
+    {
+      "name": "epoch",
+      "type": "long"
+    },
+    {
+      "name": "causationId",
+      "type": "string"
+    },
+    {
+      "name": "occurredAt",
+      "type": {
+        "type": "long",
+        "logicalType": "timestamp-millis"
+      }
+    }
+  ]
+}

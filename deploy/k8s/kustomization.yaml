@@ -1,0 +1,40 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: agent-recovery
+resources:
+  - namespace.yaml
+  - intake-service.yaml
+  - commit-gateway.yaml
+  - reconciliation-service.yaml
+  - agents.yaml
+  - agent-platform.yaml
+  - network-policy.yaml
+  - ../../governance
+  - ../litellm
+configMapGenerator:
+  - name: platform
+    literals:
+      - KAFKA_BOOTSTRAP_SERVERS=kafka.example.internal:9093
+      - KAFKA_SECURITY_PROTOCOL=SSL
+      - SCHEMA_REGISTRY_URL=https://schema-registry.example.internal
+      - DB_URL=jdbc:postgresql://postgres.example.internal:5432/ledger?sslmode=verify-full
+      - PHOENIX_COLLECTOR_ENDPOINT=http://phoenix.observability:6006/v1/traces
+      - ACTORS_FILE=file:/run/config/actors.yml
+      - INTAKE_PUBLIC_KEY=replace-with-intake-public-key
+      - DECISION_MODE=LIVE
+      - OPA_URL=http://opa:8181
+      - MCP_URL=http://mcp-server:8000/mcp
+      - MODEL_GATEWAY_URL=http://litellm:4000/v1
+      - CLAUDE_MODEL=claude-opus-5-6
+      - AZURE_OPENAI_DEPLOYMENT=replace-with-deployment
+  # Public keys only. Copy the file that scripts/generate_keys.py or your key ceremony produced.
+  - name: actors
+    files: [actors.yml]
+images:
+  - { name: opa, newName: openpolicyagent/opa, newTag: 1.23.3-static }
+  - { name: litellm, newName: registry.example.com/litellm, newTag: "0.1.0" }
+  - { name: intake-service, newName: registry.example.com/intake-service, newTag: "0.1.0" }
+  - { name: commit-gateway, newName: registry.example.com/commit-gateway, newTag: "0.1.0" }
+  - { name: reconciliation-service, newName: registry.example.com/reconciliation-service, newTag: "0.1.0" }
+  - { name: agent, newName: registry.example.com/recovery-agent, newTag: "0.1.0" }
+# One secret per workload, from your secret manager, so no agent ever sees another agent's signing key.

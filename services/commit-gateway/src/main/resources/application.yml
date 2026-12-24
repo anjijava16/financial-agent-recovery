@@ -1,0 +1,48 @@
+spring:
+  application.name: commit-gateway
+  config.import: ${ACTORS_FILE:optional:file:./secrets/actors.yml}
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/ledger}
+    username: gateway
+    password: ${DB_PASSWORD}
+    hikari.maximum-pool-size: ${DB_POOL_SIZE:10}
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: io.confluent.kafka.serializers.KafkaAvroSerializer
+      acks: all
+      properties:
+        enable.idempotence: true
+        delivery.timeout.ms: 25000
+        request.timeout.ms: 10000
+    consumer:
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+      isolation-level: read_committed
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      properties:
+        spring.deserializer.value.delegate.class: io.confluent.kafka.serializers.KafkaAvroDeserializer
+    listener:
+      ack-mode: record
+      concurrency: ${KAFKA_LISTENER_CONCURRENCY:3}
+    properties:
+      schema.registry.url: ${SCHEMA_REGISTRY_URL:http://localhost:8081}
+      # Contracts are released by the registrar job, never by an application at runtime.
+      auto.register.schemas: false
+      security.protocol: ${KAFKA_SECURITY_PROTOCOL:PLAINTEXT}
+server:
+  port: ${SERVER_PORT:8080}
+  shutdown: graceful
+management:
+  endpoints.web.exposure.include: health,prometheus,info
+  endpoint.health.probes.enabled: true
+app:
+  # Reduced controls exist for the ablation study only. Order: D digest, F fencing, A approval, R reconciliation.
+  controls: ${CONTROLS:1111}
+  allow-reduced-controls: ${ALLOW_REDUCED_CONTROLS:false}
+  intake-public-key: ${INTAKE_PUBLIC_KEY}
+  required-roles: VALIDATION,RISK
+  lease: ${LEASE:PT15S}
+  lease-renew-ms: ${LEASE_RENEW_MS:5000}

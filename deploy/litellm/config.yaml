@@ -1,0 +1,34 @@
+# LiteLLM gateway. The only place that holds provider keys. model_name matches agents/config/models.yaml.
+model_list:
+  - model_name: intake
+    litellm_params: &claude
+      model: os.environ/CLAUDE_LITELLM_MODEL
+      api_key: os.environ/ANTHROPIC_API_KEY
+  - model_name: exception-analysis
+    litellm_params: *claude
+  - model_name: risk-review
+    litellm_params: &azure
+      model: os.environ/AZURE_MODEL
+      api_key: os.environ/AZURE_OPENAI_API_KEY
+      api_base: os.environ/AZURE_OPENAI_ENDPOINT
+      api_version: os.environ/AZURE_OPENAI_API_VERSION
+  - model_name: impact-analysis
+    litellm_params: *azure
+  - model_name: validation-review
+    litellm_params: &gpt-oss
+      model: os.environ/GPT_OSS_LITELLM_MODEL
+      api_key: os.environ/GPT_OSS_API_KEY
+      api_base: os.environ/GPT_OSS_BASE_URL
+  - model_name: evidence-analysis
+    litellm_params: *gpt-oss
+
+litellm_settings:
+  num_retries: 2
+  request_timeout: 90
+  drop_params: true
+
+# There is deliberately no failover to another model. It would let the validation and risk reviewers end up on the
+# same model without anyone noticing, and events would name a model that did not answer.
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY

@@ -1,0 +1,16 @@
+{
+  "exceptions": {
+    "WRONG_CONTENT": "The committed effect differs from the accepted source message.",
+    "STALE_AUTHORITY": "The writer's epoch was not the active one when the effect was written.",
+    "STALE_POLICY": "The effect was approved under a policy that was not active at commit time.",
+    "UNBOUND_APPROVAL": "Stored reviews do not authorise this exact proposal.",
+    "EXTRA_EFFECT": "An effect exists without an accepted source message.",
+    "SOURCE_TAMPERED": "The journal row no longer matches its signed descriptor.",
+    "REPAIR_EXHAUSTED": "The message was re-submitted the maximum number of times without a commit."
+  },
+  "resolutions": {
+    "ACCEPT_AS_IS": "The effect stays live. The decision is recorded and the finding is not raised again.",
+    "COMPENSATE": "The effect is kept as superseded history and the source message goes through review again.",
+    "ESCALATE": "Nothing changes yet. The stream stays halted until someone with more authority decides."
+  }
+}

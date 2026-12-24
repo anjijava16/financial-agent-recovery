@@ -1,0 +1,5 @@
+app:
+  actors:
+    planner-agent: "PLANNER:replace-with-public-key"
+    validation-agent: "VALIDATION:replace-with-public-key"
+    risk-agent: "RISK:replace-with-public-key"

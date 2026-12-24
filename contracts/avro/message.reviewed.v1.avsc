@@ -1,0 +1,79 @@
+{
+  "type": "record",
+  "name": "MessageReviewed",
+  "namespace": "com.finance.recovery.events",
+  "doc": "Role-specific decision evidence q_a.",
+  "fields": [
+    {
+      "name": "eventId",
+      "type": "string"
+    },
+    {
+      "name": "taskId",
+      "type": "string"
+    },
+    {
+      "name": "proposalEventId",
+      "type": "string"
+    },
+    {
+      "name": "stream",
+      "type": "string"
+    },
+    {
+      "name": "messageKey",
+      "type": "string"
+    },
+    {
+      "name": "digest",
+      "type": "string"
+    },
+    {
+      "name": "policyRevision",
+      "type": "int"
+    },
+    {
+      "name": "role",
+      "type": "string",
+      "doc": "VALIDATION or RISK."
+    },
+    {
+      "name": "actor",
+      "type": "string"
+    },
+    {
+      "name": "decision",
+      "type": "string",
+      "doc": "ALLOW, DENY or UNCERTAIN."
+    },
+    {
+      "name": "summary",
+      "type": "string"
+    },
+    {
+      "name": "modelId",
+      "type": "string"
+    },
+    {
+      "name": "promptVersion",
+      "type": "string"
+    },
+    {
+      "name": "decisionMode",
+      "type": "string",
+      "doc": "LIVE, RECORDED or SCRIPTED."
+    },
+    {
+      "name": "signature",
+      "type": "string",
+      "doc": "Ed25519 over the canonical review."
+    },
+    {
+      "name": "occurredAt",
+      "type": {
+        "type": "long",
+        "logicalType": "timestamp-millis"
+      }
+    }
+  ]
+}

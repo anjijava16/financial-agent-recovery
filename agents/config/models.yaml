@@ -1,0 +1,16 @@
+# Agents ask for a job ("profile"), never for a vendor. LiteLLM maps the same names to deployments in
+# deploy/litellm/config.yaml, so a model can be replaced without touching agent code.
+# The two reviewers use different model families on purpose: one model's blind spot should not decide a payment.
+profiles:
+  intake: claude
+  validation-review: gpt-oss
+  risk-review: azure-openai
+  exception-analysis: claude
+  evidence-analysis: gpt-oss
+  impact-analysis: azure-openai
+# The first entry is the agent itself; the others are its sub-agents.
+seats:
+  planner: { main: intake }
+  validation: { main: validation-review }
+  risk: { main: risk-review }
+  exception: { main: exception-analysis, evidence-analyst: evidence-analysis, impact-analyst: impact-analysis }

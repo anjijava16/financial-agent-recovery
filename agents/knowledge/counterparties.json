@@ -1,0 +1,44 @@
+[
+  {
+    "reference": "ACCT-1",
+    "status": "active",
+    "riskTier": "low",
+    "note": "Payroll provider, monthly instructions."
+  },
+  {
+    "reference": "ACCT-2",
+    "status": "active",
+    "riskTier": "low",
+    "note": "Office supplier."
+  },
+  {
+    "reference": "ACCT-3",
+    "status": "active",
+    "riskTier": "medium",
+    "note": "New in 2026, few earlier instructions."
+  },
+  {
+    "reference": "ACCT-4",
+    "status": "under_review",
+    "riskTier": "high",
+    "note": "Ownership change reported; review open."
+  },
+  {
+    "reference": "ACCT-5",
+    "status": "closed",
+    "riskTier": "high",
+    "note": "Account closed by its holder."
+  },
+  {
+    "reference": "ACCT-BLOCKED-1",
+    "status": "blocked",
+    "riskTier": "high",
+    "note": "On the synthetic block list."
+  },
+  {
+    "reference": "ACCT-BLOCKED-2",
+    "status": "blocked",
+    "riskTier": "high",
+    "note": "On the synthetic block list."
+  }
+]

@@ -1,0 +1,58 @@
+{
+  "type": "record",
+  "name": "MessageOutcome",
+  "namespace": "com.finance.recovery.events",
+  "doc": "Decision of the commit gateway.",
+  "fields": [
+    {
+      "name": "eventId",
+      "type": "string"
+    },
+    {
+      "name": "proposalEventId",
+      "type": "string"
+    },
+    {
+      "name": "stream",
+      "type": "string",
+      "doc": "Ordering domain."
+    },
+    {
+      "name": "sequence",
+      "type": "long"
+    },
+    {
+      "name": "messageKey",
+      "type": "string",
+      "doc": "Accepted source identity k."
+    },
+    {
+      "name": "outcome",
+      "type": "string",
+      "doc": "COMMITTED, REJECTED or DENIED"
+    },
+    {
+      "name": "reasons",
+      "type": {
+        "type": "array",
+        "items": "string"
+      },
+      "default": []
+    },
+    {
+      "name": "epoch",
+      "type": "long"
+    },
+    {
+      "name": "policyRevision",
+      "type": "int"
+    },
+    {
+      "name": "occurredAt",
+      "type": {
+        "type": "long",
+        "logicalType": "timestamp-millis"
+      }
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "type": "record",
+  "name": "RecoveryAdvisory",
+  "namespace": "com.finance.recovery.events",
+  "doc": "Explanation and suggestion for the human reviewer. Advisory only.",
+  "fields": [
+    {
+      "name": "eventId",
+      "type": "string"
+    },
+    {
+      "name": "exceptionId",
+      "type": "long"
+    },
+    {
+      "name": "stream",
+      "type": "string"
+    },
+    {
+      "name": "messageKey",
+      "type": "string"
+    },
+    {
+      "name": "explanation",
+      "type": "string"
+    },
+    {
+      "name": "suggestion",
+      "type": "string",
+      "doc": "ACCEPT_AS_IS, COMPENSATE or ESCALATE"
+    },
+    {
+      "name": "actor",
+      "type": "string"
+    },
+    {
+      "name": "modelId",
+      "type": "string"
+    },
+    {
+      "name": "promptVersion",
+      "type": "string"
+    },
+    {
+      "name": "decisionMode",
+      "type": "string",
+      "doc": "LIVE, RECORDED or SCRIPTED."
+    },
+    {
+      "name": "occurredAt",
+      "type": {
+        "type": "long",
+        "logicalType": "timestamp-millis"
+      }
+    }
+  ]
+}

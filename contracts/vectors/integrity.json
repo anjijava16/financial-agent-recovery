@@ -1,0 +1,36 @@
+{
+  "note": "TEST KEY ONLY: seed is bytes 0..31. Never use it outside tests.",
+  "seed": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+  "publicKey": "A6EHv/POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg=",
+  "stream": "eu-1",
+  "sequence": 42,
+  "messageKey": "MSG-0001",
+  "payload": {
+    "debtorRef": "ACCT-Zürich-1",
+    "creditorRef": "ACCT|2",
+    "amountMinor": 1234567,
+    "currency": "EUR",
+    "lifecycle": "INSTRUCTED"
+  },
+  "digest": "c675afcb49b58122a3a22cac72144bc1831700bafbc1f6d7b5a479d095cf13b4",
+  "proposal": {
+    "eventId": "p-1",
+    "taskId": "t-1",
+    "policyRevision": 1,
+    "epoch": 3,
+    "actor": "planner-1",
+    "signature": "OLaeVg59RBWr6JQkqGM+VTFOw228P/QHMUPAJWkGzFVDlQ3qZnJdhpRXz1WhK41QR30id2W+G4z+dm15ZaoKDg=="
+  },
+  "review": {
+    "eventId": "r-1",
+    "taskId": "t-1",
+    "proposalEventId": "p-1",
+    "policyRevision": 1,
+    "role": "VALIDATION",
+    "actor": "validation-1",
+    "decision": "ALLOW",
+    "modelId": "none",
+    "decisionMode": "SCRIPTED",
+    "signature": "8txdURcFbP6e0eMtPFxmTM/ZYa96/dW3eqWKUaNu710FkCOfTTFsIYn7g8+jD316qPsGkmNdSdVgcb8YZWjKAA=="
+  }
+}

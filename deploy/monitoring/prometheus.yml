@@ -1,0 +1,10 @@
+global: { scrape_interval: 15s }
+rule_files: [alerts.yml]
+scrape_configs:
+  - job_name: agents
+    static_configs: [{ targets: ['planner-agent:8000', 'validation-agent:8000', 'risk-agent:8000', 'exception-agent:8000', 'mcp-server:8000'] }]
+  - job_name: services
+    metrics_path: /actuator/prometheus
+    static_configs: [{ targets: ['intake-service:8080', 'commit-gateway:8080', 'reconciliation-service:8080'] }]
+  - job_name: opa
+    static_configs: [{ targets: ['opa:8181'] }]

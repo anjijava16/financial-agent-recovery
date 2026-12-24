@@ -1,0 +1,252 @@
+name: agent-recovery
+
+x-java: &java
+  restart: unless-stopped
+  depends_on: &ready
+    registrar: { condition: service_completed_successfully }
+    migrate: { condition: service_completed_successfully }
+
+x-java-env: &java-env
+  KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+  SCHEMA_REGISTRY_URL: http://schema-registry:8081
+  DB_URL: jdbc:postgresql://postgres:5432/ledger
+
+x-agent-build: &agent-build
+  build: { context: ., dockerfile: deploy/docker/agent.Dockerfile }
+  image: agent-recovery/agent
+
+x-agent: &agent
+  <<: *agent-build
+  restart: unless-stopped
+  stop_grace_period: 2m
+  volumes: ["recordings:/data"]
+  depends_on:
+    <<: *ready
+    opa: { condition: service_started }
+    mcp-server: { condition: service_healthy }
+
+x-agent-env: &agent-env
+  KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+  SCHEMA_REGISTRY_URL: http://schema-registry:8081
+  AGENT_API_KEY: ${AGENT_API_KEY:?copy .env.example to .env}
+  DECISION_MODE: ${DECISION_MODE:-SCRIPTED}
+  RECORDINGS_DIR: /data
+  OPA_URL: http://opa:8181
+  MCP_URL: http://mcp-server:8000/mcp
+  MODEL_GATEWAY_URL: http://litellm:4000/v1
+  MODEL_GATEWAY_KEY: ${LITELLM_MASTER_KEY:-}
+  PHOENIX_COLLECTOR_ENDPOINT: http://phoenix:6006/v1/traces
+  # Labels only: they record in every event which model stands behind a profile.
+  CLAUDE_MODEL: ${CLAUDE_MODEL:-claude-opus-5-6}
+  AZURE_OPENAI_DEPLOYMENT: ${AZURE_OPENAI_DEPLOYMENT:-}
+  GPT_OSS_MODEL: ${GPT_OSS_MODEL:-openai/gpt-oss-120b}
+
+services:
+  # One broker, for a laptop. Production needs three or more brokers and TLS (docs/OPERATIONS.md).
+  kafka:
+    image: confluentinc/cp-kafka:8.4.1
+    environment:
+      CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:29093
+      KAFKA_LISTENERS: INTERNAL://0.0.0.0:29092,CONTROLLER://0.0.0.0:29093,EXTERNAL://0.0.0.0:9092
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:29092,EXTERNAL://localhost:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+    ports: ["127.0.0.1:9092:9092"]
+    volumes: ["kafka:/var/lib/kafka/data"]
+    healthcheck:
+      test: ["CMD", "kafka-broker-api-versions", "--bootstrap-server", "localhost:29092"]
+      interval: 10s
+      timeout: 10s
+      retries: 20
+
+  schema-registry:
+    image: confluentinc/cp-schema-registry:8.4.1
+    depends_on: { kafka: { condition: service_healthy } }
+    environment:
+      SCHEMA_REGISTRY_HOST_NAME: schema-registry
+      SCHEMA_REGISTRY_LISTENERS: http://0.0.0.0:8081
+      SCHEMA_REGISTRY_KAFKASTORE_BOOTSTRAP_SERVERS: kafka:29092
+      SCHEMA_REGISTRY_KAFKASTORE_TOPIC_REPLICATION_FACTOR: 1
+    ports: ["127.0.0.1:8081:8081"]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:8081/subjects"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: ledger_admin
+      POSTGRES_DB: ledger
+      POSTGRES_PASSWORD: ${DB_ADMIN_PASSWORD:?copy .env.example to .env}
+      INTAKE_DB_PASSWORD: ${INTAKE_DB_PASSWORD}
+      GATEWAY_DB_PASSWORD: ${GATEWAY_DB_PASSWORD}
+      RECONCILER_DB_PASSWORD: ${RECONCILER_DB_PASSWORD}
+      ANALYST_DB_PASSWORD: ${ANALYST_DB_PASSWORD}
+    ports: ["127.0.0.1:5432:5432"]
+    volumes: ["postgres:/var/lib/postgresql/data", "./deploy/db/roles.sh:/docker-entrypoint-initdb.d/roles.sh:ro"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ledger_admin -d ledger"]
+      interval: 5s
+      retries: 20
+
+  phoenix:
+    image: arizephoenix/phoenix:version-23.3.0
+    environment: { PHOENIX_WORKING_DIR: /mnt/data }
+    ports: ["127.0.0.1:6006:6006"]
+    volumes: ["phoenix:/mnt/data"]
+
+  registrar:
+    <<: *agent-build
+    command: [python, -m, recovery_agents.registrar, --bootstrap, "kafka:29092", --registry, "http://schema-registry:8081", --contracts, /app/contracts, --replication, "1"]
+    healthcheck: { disable: true }
+    depends_on: { schema-registry: { condition: service_healthy } }
+
+  migrate:
+    image: flyway/flyway:12.11.0
+    command: [-url=jdbc:postgresql://postgres:5432/ledger, -user=ledger_admin, migrate]
+    environment: { FLYWAY_PASSWORD: "${DB_ADMIN_PASSWORD}" }
+    volumes: ["./deploy/db:/flyway/sql:ro"]
+    depends_on: { postgres: { condition: service_healthy } }
+
+  intake-service:
+    <<: *java
+    build: { context: ., dockerfile: deploy/docker/java.Dockerfile, args: { MODULE: intake-service } }
+    environment:
+      <<: *java-env
+      API_KEY: ${API_KEY:?copy .env.example to .env}
+      DB_PASSWORD: ${INTAKE_DB_PASSWORD}
+      INTAKE_PRIVATE_KEY: ${INTAKE_PRIVATE_KEY:?run scripts/generate_keys.py}
+    ports: ["127.0.0.1:8088:8080"]
+
+  commit-gateway:
+    <<: *java
+    build: { context: ., dockerfile: deploy/docker/java.Dockerfile, args: { MODULE: commit-gateway } }
+    environment:
+      <<: *java-env
+      DB_PASSWORD: ${GATEWAY_DB_PASSWORD}
+      ACTORS_FILE: file:/run/config/actors.yml
+      INTAKE_PUBLIC_KEY: ${INTAKE_PUBLIC_KEY:?run scripts/generate_keys.py}
+      CONTROLS: "${CONTROLS:-1111}"
+      ALLOW_REDUCED_CONTROLS: ${ALLOW_REDUCED_CONTROLS:-false}
+    volumes: ["./secrets/actors.yml:/run/config/actors.yml:ro"]
+
+  reconciliation-service:
+    <<: *java
+    build: { context: ., dockerfile: deploy/docker/java.Dockerfile, args: { MODULE: reconciliation-service } }
+    environment:
+      <<: *java-env
+      API_KEY: ${API_KEY}
+      DB_PASSWORD: ${RECONCILER_DB_PASSWORD}
+      GRACE: ${GRACE:-PT60S}
+      REPAIR_INTERVAL: ${REPAIR_INTERVAL:-PT2M}
+      ACTORS_FILE: file:/run/config/actors.yml
+      INTAKE_PUBLIC_KEY: ${INTAKE_PUBLIC_KEY:?run scripts/generate_keys.py}
+      CONTROLS: "${CONTROLS:-1111}"
+      ALLOW_REDUCED_CONTROLS: ${ALLOW_REDUCED_CONTROLS:-false}
+    volumes: ["./secrets/actors.yml:/run/config/actors.yml:ro"]
+    ports: ["127.0.0.1:8089:8080"]
+
+  planner-agent:
+    <<: *agent
+    environment:
+      <<: *agent-env
+      AGENT_ROLE: planner
+      MCP_TOKEN: ${PLANNER_MCP_TOKEN}
+      ACTOR: planner-agent
+      SIGNING_KEY: ${PLANNER_PRIVATE_KEY:?run scripts/generate_keys.py}
+
+  validation-agent:
+    <<: *agent
+    environment:
+      <<: *agent-env
+      AGENT_ROLE: validation
+      MCP_TOKEN: ${VALIDATION_MCP_TOKEN}
+      ACTOR: validation-agent
+      SIGNING_KEY: ${VALIDATION_PRIVATE_KEY:?run scripts/generate_keys.py}
+
+  risk-agent:
+    <<: *agent
+    environment:
+      <<: *agent-env
+      AGENT_ROLE: risk
+      MCP_TOKEN: ${RISK_MCP_TOKEN}
+      ACTOR: risk-agent
+      SIGNING_KEY: ${RISK_PRIVATE_KEY:?run scripts/generate_keys.py}
+
+  exception-agent:
+    <<: *agent
+    environment:
+      <<: *agent-env
+      AGENT_ROLE: exception
+      MCP_TOKEN: ${EXCEPTION_MCP_TOKEN}
+      ACTOR: exception-agent
+
+  opa:
+    image: openpolicyagent/opa:1.23.3-static
+    command: [run, --server, --addr, "0.0.0.0:8181", /governance/policy.rego, /governance/data.json]
+    volumes: ["./governance:/governance:ro"]
+
+  mcp-server:
+    <<: *agent-build
+    restart: unless-stopped
+    command: [python, -m, recovery_agents.mcp_server.server]
+    environment:
+      MCP_TOKENS: '{"planner": "${PLANNER_MCP_TOKEN}", "validation": "${VALIDATION_MCP_TOKEN}", "risk": "${RISK_MCP_TOKEN}", "exception": "${EXCEPTION_MCP_TOKEN}"}'
+      OPA_URL: http://opa:8181
+      EVIDENCE_DB_URL: postgresql://analyst:${ANALYST_DB_PASSWORD}@postgres:5432/ledger
+    depends_on: { opa: { condition: service_started }, postgres: { condition: service_healthy } }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/health', timeout=3)"]
+      interval: 10s
+      retries: 12
+
+  litellm:
+    profiles: [live]
+    build: { context: ., dockerfile: deploy/docker/litellm.Dockerfile }
+    restart: unless-stopped
+    environment:
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY}
+      CLAUDE_LITELLM_MODEL: anthropic/${CLAUDE_MODEL:-claude-opus-5-6}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      AZURE_MODEL: azure/${AZURE_OPENAI_DEPLOYMENT:-}
+      AZURE_OPENAI_API_KEY: ${AZURE_OPENAI_API_KEY:-}
+      AZURE_OPENAI_ENDPOINT: ${AZURE_OPENAI_ENDPOINT:-}
+      AZURE_OPENAI_API_VERSION: ${AZURE_OPENAI_API_VERSION:-}
+      GPT_OSS_LITELLM_MODEL: openai/${GPT_OSS_MODEL:-openai/gpt-oss-120b}
+      GPT_OSS_BASE_URL: ${GPT_OSS_BASE_URL:-}
+      GPT_OSS_API_KEY: ${GPT_OSS_API_KEY:-}
+
+  # Needs an NVIDIA GPU with roughly 80 GB of memory, or several with --tensor-parallel-size.
+  vllm:
+    profiles: [gpu]
+    image: vllm/vllm-openai:v0.11.0
+    command: [--model, openai/gpt-oss-120b, --enable-auto-tool-choice, --tool-call-parser, openai]
+    ipc: host
+    volumes: ["models:/root/.cache/huggingface"]
+    deploy: { resources: { reservations: { devices: [{ driver: nvidia, count: all, capabilities: [gpu] }] } } }
+
+  prometheus:
+    profiles: [monitoring]
+    image: prom/prometheus:v3.5.0
+    volumes: ["./deploy/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro", "./deploy/monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro"]
+    ports: ["127.0.0.1:9090:9090"]
+
+  grafana:
+    profiles: [monitoring]
+    image: grafana/grafana:12.1.0
+    environment: { GF_SECURITY_ADMIN_PASSWORD: "${GRAFANA_PASSWORD:-}" }
+    volumes: ["./deploy/monitoring/grafana/provisioning:/etc/grafana/provisioning:ro", "./deploy/monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro"]
+    ports: ["127.0.0.1:3000:3000"]
+
+volumes: { kafka: , postgres: , phoenix: , recordings: , models: }

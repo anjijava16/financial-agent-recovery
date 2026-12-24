@@ -1,0 +1,39 @@
+{
+  "type": "record",
+  "name": "RecoveryException",
+  "namespace": "com.finance.recovery.events",
+  "doc": "An integrity conflict that needs an authorised person.",
+  "fields": [
+    {
+      "name": "eventId",
+      "type": "string"
+    },
+    {
+      "name": "exceptionId",
+      "type": "long"
+    },
+    {
+      "name": "stream",
+      "type": "string"
+    },
+    {
+      "name": "messageKey",
+      "type": "string"
+    },
+    {
+      "name": "kind",
+      "type": "string"
+    },
+    {
+      "name": "detail",
+      "type": "string"
+    },
+    {
+      "name": "occurredAt",
+      "type": {
+        "type": "long",
+        "logicalType": "timestamp-millis"
+      }
+    }
+  ]
+}

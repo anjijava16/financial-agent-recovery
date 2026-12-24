@@ -1,0 +1,37 @@
+{
+  "compatibility": "FULL_TRANSITIVE",
+  "subjects": {
+    "message.accepted-value": [
+      "message.accepted.v1"
+    ],
+    "message.proposed-value": [
+      "message.proposed.v1"
+    ],
+    "message.reviewed-value": [
+      "message.reviewed.v1"
+    ],
+    "message.outcome-value": [
+      "message.outcome.v1"
+    ],
+    "message.exception-value": [
+      "message.exception.v1"
+    ],
+    "message.advisory-value": [
+      "message.advisory.v1"
+    ]
+  },
+  "topics": {
+    "message.accepted": 6,
+    "message.proposed": 6,
+    "message.reviewed": 6,
+    "message.outcome": 6,
+    "message.exception": 6,
+    "message.advisory": 6,
+    "message.accepted.dlq": 1,
+    "message.proposed.dlq": 1,
+    "message.reviewed.dlq": 1,
+    "message.outcome.dlq": 1,
+    "message.exception.dlq": 1,
+    "message.advisory.dlq": 1
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "revision": 1,
+  "note": "Synthetic rules. Not a real compliance policy.",
+  "allowedCurrencies": [
+    "USD",
+    "EUR",
+    "GBP"
+  ],
+  "maxAmountMinor": 500000,
+  "blockedCounterparties": [
+    "ACCT-BLOCKED-1",
+    "ACCT-BLOCKED-2"
+  ],
+  "allowedLifecycles": [
+    "INSTRUCTED"
+  ]
+}

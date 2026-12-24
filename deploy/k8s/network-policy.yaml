@@ -1,0 +1,28 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: accept-monitoring-only }
+spec:
+  podSelector: { matchExpressions: [{ key: app, operator: In, values: [planner-agent, validation-agent, risk-agent, exception-agent, commit-gateway] }] }
+  policyTypes: [Ingress]
+  ingress:
+    - from: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: monitoring } } }]
+      ports: [{ port: 8000 }, { port: 8080 }]
+---
+# Only agents reach the model gateway and the tool server. Only agents and the tool server ask for policy decisions.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: agents-only }
+spec:
+  podSelector: { matchExpressions: [{ key: app, operator: In, values: [litellm, mcp-server] }] }
+  policyTypes: [Ingress]
+  ingress:
+    - from: [{ podSelector: { matchExpressions: [{ key: app, operator: In, values: [planner-agent, validation-agent, risk-agent, exception-agent] }] } }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: policy-engine }
+spec:
+  podSelector: { matchLabels: { app: opa } }
+  policyTypes: [Ingress]
+  ingress:
+    - from: [{ podSelector: { matchExpressions: [{ key: app, operator: In, values: [planner-agent, validation-agent, risk-agent, exception-agent, mcp-server] }] } }]

@@ -1,0 +1,17 @@
+groups:
+  - name: agents
+    rules:
+      - alert: AgentEventsDeadLettered
+        expr: sum by (role, topic) (increase(agent_events_total{result="failed"}[10m])) > 0
+        annotations: { summary: "{{ $labels.role }} dead-lettered events from {{ $labels.topic }}" }
+      - alert: AgentPolicyDenied
+        expr: sum by (agent, action, resource) (increase(agent_policy_denials_total[10m])) > 0
+        annotations: { summary: "{{ $labels.agent }} was refused {{ $labels.action }} {{ $labels.resource }}" }
+      - alert: AgentRunsSlow
+        expr: histogram_quantile(0.95, sum by (le, agent) (rate(agent_run_seconds_bucket[15m]))) > 80
+        for: 10m
+        annotations: { summary: "p95 run time of {{ $labels.agent }} is above 80 s" }
+      - alert: ConsumerLagGrowing
+        expr: max by (job, instance) (kafka_consumer_fetch_manager_records_lag_max) > 500
+        for: 10m
+        annotations: { summary: "{{ $labels.instance }} is falling behind" }
