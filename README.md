@@ -422,7 +422,8 @@ does that.
 
 ## 10. Run it
 
-You need Docker with about 8 GB of memory and [uv](https://docs.astral.sh/uv/).
+You need Docker with Compose, about 8 GB of memory for Docker, and [uv](https://docs.astral.sh/uv/).
+The [smoke test](scripts/smoke.sh) also requires Bash, `curl`, and `python3` on the host.
 
 ### Step 1: check the installation, no model keys
 
